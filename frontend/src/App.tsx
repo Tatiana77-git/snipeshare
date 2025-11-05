@@ -1,13 +1,11 @@
-// frontend/src/App.tsx
-import React from "react";
+import { Routes, Route } from "react-router-dom";
+import Accueil from "./pages/Accuiel"; // именно Accuiel, как ты писала
 
-function App() {
+export default function App() {
   return (
-    <div>
-      <h1>Hello depuis App.tsx 👋</h1>
-      <p>Если ты видишь этот текст в браузере — React работает!</p>
-    </div>
+    <Routes>
+      <Route path="/" element={<Accueil />} />
+    </Routes>
   );
 }
 
-export default App;
