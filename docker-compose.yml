@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:16
+    restart: always
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    volumes:
+      - ./backend/sql/01-init-data.sql:/docker-entrypoint-initdb.d/01-init-data.sql
+      - ./backend/sql/02-fake-data.sql:/docker-entrypoint-initdb.d/02-fake-data.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  adminer:
+    image: adminer
+    restart: always
+    ports:
+      - "8081:8080"
+    depends_on:
+      - db
+
+  backend:
+    build:
+      context: ./backend
+    restart: always
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_HOST=${POSTGRES_HOST}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - JWT_SECRET=${BACKEND_JWT_SECRET}
+      - JWT_RT_TTL=${BACKEND_JWT_RT_TTL}
+      - CORS_ALLOWED=${BACKEND_CORS_ALLOWED}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - ${BACKEND_PORT}
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: always
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=${FRONTEND_VITE_API_URL}
+    command: npm run dev -- --host
+    ports:
+      - ${FRONTEND_PORT}
+    depends_on:
+      - backend
